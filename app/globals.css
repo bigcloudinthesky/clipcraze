@@ -1,0 +1,88 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-bebas: 'Bebas Neue', cursive;
+  --font-dm-sans: 'DM Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+a { text-decoration: none; color: inherit; }
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+body {
+  background: #080808;
+  color: #ffffff;
+  font-family: 'DM Sans', sans-serif;
+}
+
+body.light {
+  background: #ffffff;
+  color: #0a0a0a;
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-brand-500 hover:bg-brand-600 text-white font-semibold px-5 py-2.5 rounded-lg transition-all duration-200 text-sm flex items-center gap-2 whitespace-nowrap;
+  }
+  .btn-ghost {
+    @apply border border-dark-border hover:border-brand-500 hover:text-brand-400 text-gray-400 font-medium px-5 py-2.5 rounded-lg transition-all duration-200 text-sm flex items-center gap-2 whitespace-nowrap;
+  }
+  .card {
+    @apply bg-dark-surface border border-dark-border rounded-2xl;
+  }
+  .card-sm {
+    @apply bg-dark-surface border border-dark-border rounded-xl;
+  }
+  .input {
+    @apply w-full bg-dark-surface2 border border-dark-border rounded-lg px-4 py-2.5 text-sm text-white placeholder-dark-muted focus:outline-none focus:border-brand-500 transition-colors;
+  }
+  .select {
+    @apply w-full bg-dark-surface2 border border-dark-border rounded-lg px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500 transition-colors;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold;
+  }
+  .section-label {
+    @apply text-xs tracking-[3px] uppercase text-brand-400 font-bold mb-3;
+  }
+  .display-heading {
+    @apply font-display tracking-wide leading-none text-white;
+  }
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-dark-muted hover:text-white hover:bg-dark-surface2 transition-all duration-200;
+  }
+  .sidebar-link.active {
+    @apply bg-brand-500/15 text-brand-400 border border-brand-500/20;
+  }
+  .stat-card {
+    @apply bg-dark-surface border border-dark-border rounded-xl p-5;
+  }
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #111; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #5558E8; }
+
+/* table */
+table { border-collapse: collapse; width: 100%; }
+th { text-align: left; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #444; font-weight: 700; padding: 12px 16px; border-bottom: 1px solid #252525; }
+td { padding: 14px 16px; border-bottom: 1px solid #1a1a1a; font-size: 14px; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #0f0f0f; }
+
+/* progress bar */
+.progress-bar { height: 4px; background: #252525; border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: #5558E8; border-radius: 4px; transition: width .5s ease; }

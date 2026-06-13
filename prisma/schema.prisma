@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── AUTH ────────────────────────────────────────────
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+}
+
+// ─── USER ────────────────────────────────────────────
+model User {
+  id               String   @id @default(cuid())
+  name             String?
+  email            String?  @unique
+  emailVerified    DateTime?
+  image            String?
+  username         String?  @unique
+  bio              String?
+  role             Role     @default(CLIPPER)
+  level            Int      @default(1)
+  xp               Int      @default(0)
+  isVerified       Boolean  @default(false)
+  isApproved       Boolean  @default(false)
+  isBanned         Boolean  @default(false)
+  privateProfile   Boolean  @default(false)
+  country          String?
+  discordId        String?  @unique
+
+  availableBalance Float    @default(0)
+  pendingBalance   Float    @default(0)
+  lifetimeEarned   Float    @default(0)
+
+  accounts         Account[]
+  sessions         Session[]
+  socialAccounts   SocialAccount[]
+  clipSubmissions  ClipSubmission[]
+  payoutRequests   PayoutRequest[]
+  creatorPayouts   Payout[]         @relation("CreatorPayouts")
+  teamMemberships  TeamMember[]
+  captainTeam      Team?    @relation("TeamCaptain")
+  notifications    Notification[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  CLIPPER
+  ADMIN
+}
+
+// ─── SOCIAL ACCOUNTS ─────────────────────────────────
+model SocialAccount {
+  id          String   @id @default(cuid())
+  userId      String
+  platform    Platform
+  handle      String
+  followers   Int      @default(0)
+  totalViews  BigInt   @default(0)
+  isVerified  Boolean  @default(false)
+  verifyCode  String   @default("craze2026")
+  status      AccountStatus @default(PENDING)
+  lastUpdated DateTime @default(now())
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clipSubmissions ClipSubmission[]
+
+  createdAt DateTime @default(now())
+  @@unique([userId, platform, handle])
+}
+
+enum Platform {
+  TIKTOK
+  INSTAGRAM
+  YOUTUBE
+  X
+}
+
+enum AccountStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+// ─── CAMPAIGNS ───────────────────────────────────────
+model Campaign {
+  id                     String         @id @default(cuid())
+  title                  String
+  description            String         @db.Text
+  brandName              String
+  brandId                String?
+  coverImage             String?
+  category               Category
+  type                   CampaignType
+  status                 CampaignStatus @default(DRAFT)
+
+  baseCpm                Float
+  bountyPerView          Float?
+  totalBudget            Float
+  remainingBudget        Float
+  spentBudget            Float          @default(0)
+
+  platforms              Platform[]
+  maxAccountsPerPlatform Int            @default(2)
+  assetsUrl              String?
+  sourceMediaUrl         String?
+  requirements           String?        @db.Text
+  minTier1Percentage     Float          @default(25)
+
+  startDate              DateTime?
+  endDate                DateTime?
+  isPublic               Boolean        @default(true)
+
+  clipSubmissions        ClipSubmission[]
+  viewSnapshots          ViewSnapshot[]
+  payouts                Payout[]
+  auditLogs              AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([brandId])
+}
+
+enum CampaignType {
+  CPM
+  BOUNTY
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETE
+}
+
+enum Category {
+  GAMING
+  FILM
+  SPORTS
+  BRAND_PRODUCT
+  PODCAST
+  OTHER
+}
+
+// ─── CLIP SUBMISSIONS ────────────────────────────────
+model ClipSubmission {
+  id              String   @id @default(cuid())
+  campaignId      String
+  userId          String
+  socialAccountId String
+
+  videoUrl        String   @unique
+  videoId         String?
+  externalVideoId String?
+  platform        Platform
+
+  initialViews    BigInt   @default(0)
+  currentViews    BigInt   @default(0)
+  validatedViews  BigInt   @default(0)
+
+  likes           BigInt   @default(0)
+  comments        BigInt   @default(0)
+  shares          BigInt   @default(0)
+
+  estimatedEarnings Float  @default(0)
+  actualEarnings    Float  @default(0)
+
+  status          SubmissionStatus @default(PENDING)
+  rejectionReason String?
+  isFlagged       Boolean  @default(false)
+  flagReason      String?
+  fraudScore      Float    @default(0)
+
+  audienceGeo     Json?
+  tier1Percentage Float    @default(0)
+  botScore        Float    @default(0)
+  altAccountScore Float    @default(0)
+  deletedFlag      Boolean  @default(false)
+
+  lastTrackedAt   DateTime?
+  lastVerifiedAt  DateTime?
+
+  campaign         Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  socialAccount    SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  viewSnapshots    ViewSnapshot[]
+  payouts          Payout[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+  @@index([userId])
+  @@index([status])
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  TRACKING
+}
+
+// ─── VIEW SNAPSHOTS (Time-Series Analytics) ─────────
+model ViewSnapshot {
+  id              BigInt   @id @default(autoincrement())
+  campaignId      String
+  submissionId    String
+  
+  viewsCaptured   BigInt
+  likesCaptured   BigInt   @default(0)
+  commentsCaptured BigInt  @default(0)
+  sharesCaptured  BigInt   @default(0)
+
+  campaign   Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  submission ClipSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  capturedAt DateTime @default(now())
+
+  @@index([submissionId, capturedAt(sort: Desc)])
+  @@index([campaignId])
+}
+
+// ─── PAYOUTS ─────────────────────────────────────────
+model Payout {
+  id              String   @id @default(cuid())
+  campaignId      String
+  submissionId    String
+  creatorId       String
+
+  baseAmount      Float
+  geoMultiplier   Float    @default(1.0)
+  fraudPenalty    Float    @default(0)
+  finalAmount     Float
+
+  viewDelta       BigInt
+  baseCpm         Float
+  paymentStatus   PayoutStatus @default(PENDING)
+
+  method          PayoutMethod?
+  externalId      String?
+  processingError String?
+  
+  executedAt      DateTime?
+
+  campaign   Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  submission ClipSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  creator    User          @relation("CreatorPayouts", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([creatorId, paymentStatus])
+  @@index([campaignId])
+  @@unique([submissionId, createdAt])
+}
+
+// ─── PAYOUTS REQUESTS (User Initiated) ──────────────
+model PayoutRequest {
+  id          String       @id @default(cuid())
+  userId      String
+  amount      Float
+  method      PayoutMethod
+  address     String
+  status      PayoutStatus @default(PENDING)
+  processedAt DateTime?
+  notes       String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+// ─── AUDIT LOGS (Compliance) ───────────────────────
+model AuditLog {
+  id          String   @id @default(cuid())
+  campaignId  String?
+  adminId     String?
+  action      String
+  details     Json?
+  ipAddress   String?
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId])
+  @@index([createdAt])
+}
+
+// ─── DISPUTE & FRAUD ────────────────────────────────
+model FraudFlag {
+  id              String   @id @default(cuid())
+  submissionId    String   @unique
+  reason          String
+  severity        Float    @default(0.5)
+  screenRecordingUrl String?
+  adminNotes      String?
+  status          FraudStatus @default(PENDING)
+  resolvedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+enum FraudStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  OVERRIDDEN
+}
+
+enum PayoutMethod {
+  PAYPAL
+  BITCOIN
+  ETHEREUM
+  USDT
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  REJECTED
+}
+
+// ─── TEAMS ───────────────────────────────────────────
+model Team {
+  id             String @id @default(cuid())
+  captainId      String @unique
+  commissionRate Float  @default(5)
+  referralCode   String @unique
+
+  captain User       @relation("TeamCaptain", fields: [captainId], references: [id])
+  members TeamMember[]
+
+  createdAt DateTime @default(now())
+}
+
+model TeamMember {
+  id     String @id @default(cuid())
+  teamId String
+  userId String
+
+  team Team @relation(fields: [teamId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  joinedAt DateTime @default(now())
+  @@unique([teamId, userId])
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────
+model Notification {
+  id      String  @id @default(cuid())
+  userId  String
+  title   String
+  message String
+  type    String  @default("info")
+  isRead  Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+// ─── BRAND DEALS (admin reference) ───────────────────
+model BrandDeal {
+  id            String   @id @default(cuid())
+  brandName     String
+  contactMethod String
+  packageAmount Float
+  platformCut   Float
+  clipperPool   Float
+  isPaid        Boolean  @default(false)
+  paidAt        DateTime?
+  notes         String?
+  campaignId    String?
+
+  createdAt DateTime @default(now())
+}

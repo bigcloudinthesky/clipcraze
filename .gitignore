@@ -1,0 +1,11 @@
+.env
+.env.local
+.env.production
+node_modules/
+.next/
+out/
+.DS_Store
+*.log
+prisma/dev.db
+.claude/
+project.zip
