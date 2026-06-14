@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:worker": "tsx watch lib/workers/analytics-worker.ts",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && prisma db push && next build",
     "start": "next start -p $PORT",
     "worker": "node scripts/worker.js",
     "postinstall": "prisma generate",
